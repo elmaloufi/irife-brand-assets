@@ -53,6 +53,52 @@ describe('EmailVerificationService', () => {
     expect(email.deliverEmailVerificationCode).not.toHaveBeenCalled();
   });
 
+  it('stops issuing verification codes after three requests in one hour', async () => {
+    const create = jest.fn();
+    const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-1', email: 'traveler@example.com', status: 'ACTIVE', emailVerifiedAt: null }) },
+      identityActionToken: {
+        count: jest.fn().mockResolvedValue(3),
+        findFirst: jest.fn(),
+        updateMany: jest.fn(),
+        create,
+      },
+    };
+    const prisma = { $transaction: jest.fn(async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx)) };
+    const email = { deliverEmailVerificationCode: jest.fn() };
+    const service = new EmailVerificationService(prisma as never, email as never);
+
+    await expect(service.requestVerification('user-1')).resolves.toEqual({ accepted: true });
+    expect(create).not.toHaveBeenCalled();
+    expect(email.deliverEmailVerificationCode).not.toHaveBeenCalled();
+  });
+
+  it('consumes a verification token when delivery fails without changing the public response', async () => {
+    const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-1', email: 'traveler@example.com', status: 'ACTIVE', emailVerifiedAt: null }) },
+      identityActionToken: {
+        count: jest.fn().mockResolvedValue(0),
+        findFirst: jest.fn().mockResolvedValue(null),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        create: jest.fn().mockResolvedValue({ id: 'verification-2' }),
+      },
+    };
+    const prisma = {
+      $transaction: jest.fn(async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
+      identityActionToken: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    };
+    const email = { deliverEmailVerificationCode: jest.fn().mockRejectedValue(new Error('provider unavailable')) };
+    const service = new EmailVerificationService(prisma as never, email as never);
+
+    await expect(service.requestVerification('user-1')).resolves.toEqual({ accepted: true });
+    expect(prisma.identityActionToken.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 'verification-2', type: 'EMAIL_VERIFICATION', consumedAt: null },
+      data: { consumedAt: expect.any(Date) },
+    }));
+  });
+
   it('rejects tokens for another purpose, expired tokens, and consumed tokens', async () => {
     const prisma = { identityActionToken: { findUnique: jest.fn().mockResolvedValue({
       id: 'token-1',
