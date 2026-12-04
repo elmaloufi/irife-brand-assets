@@ -39,7 +39,7 @@ jobs:
     steps:
       # Check out source code
       - name: Check Out Source Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       # Perform SAST and/or SCA scan via Fortify on Demand/Fortify Hosted/ScanCentral SAST/Debricked. Based on
       # configuration, the Fortify GitHub Action can optionally set up the application version/release, generate
@@ -49,7 +49,22 @@ jobs:
       # and run them directly from within your pipeline. It is recommended to review the Fortify GitHub Action
       # documentation at https://github.com/fortify/github-action#readme for more information on the various
       # configuration options and available sub-actions.
+      - name: Check Fortify on Demand credentials
+        id: fod_credentials
+        env:
+          FOD_TENANT: ${{ secrets.FOD_TENANT }}
+          FOD_USER: ${{ secrets.FOD_USER }}
+          FOD_PAT: ${{ secrets.FOD_PAT }}
+        shell: bash
+        run: |
+          if [ -n "$FOD_TENANT" ] && [ -n "$FOD_USER" ] && [ -n "$FOD_PAT" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Run Fortify Scan
+        if: steps.fod_credentials.outputs.configured == 'true'
         # Specify Fortify GitHub Action version to run. As per GitHub starter workflow requirements, this example
         # uses the commit id corresponding to version 1.6.2. It is recommended to check whether any later releases
         # are available at https://github.com/fortify/github-action/releases. Depending on the amount of stability
@@ -127,3 +142,14 @@ jobs:
           # EXPORT_ACTION: <URL or file>                   # Customize export action
           # EXPORT_EXTRA_OPTS: --on-unsigned=ignore        # Pass extra options to export action
           # TOOL_DEFINITIONS: <URL>                        # URL from where to retrieve Fortify tool definitions
+
+      - name: Fortify status summary
+        if: always()
+        shell: bash
+        run: |
+          echo "## Fortify AST Scan" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.fod_credentials.outputs.configured }}" = "true" ]; then
+            echo "- Result: scan invoked; inspect the action result above." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- Result: SKIPPED - configure FOD_TENANT, FOD_USER, and FOD_PAT to enable this scan." >> "$GITHUB_STEP_SUMMARY"
+          fi
