@@ -132,3 +132,44 @@ A green CI run establishes only that those configured checks passed. It does not
 - Do not enable provider/admin functionality until SEC-008 is closed.
 - Do not deploy publicly until SEC-006, SEC-007, and SEC-010 have documented mitigations or explicit risk acceptance.
 - Do not describe IRIFE as penetration-tested, certified, or fully secure based on CI results.
+
+
+---
+
+## Evidence update — 2026-12-04
+
+This addendum supersedes earlier statements above that PR #49 and its PostgreSQL verification were still pending.
+
+### Verified changes and CI
+
+- PR #49 was merged into `main` at commit `c7f1d17b3dda7aecfd53b0287c4c5ada9370c52e`. This records repository history; it does not imply that every security finding is closed.
+- The current email-verification change is PR #52, still **Draft** and not merged. Its head is `74d784c95090e6386878e5a80a5d7fb52535b224`.
+- The PR #52 merge-ref CI run (`47259904337`, merge ref `ee251b27f624ba85b1074ba926df8f5754d3d468`) passed all steps: locked dependency installation, Expo SDK peer checks, Prisma validation, clean PostgreSQL migrations, workspace/mobile/API tests, API/contracts build, and mobile type-check.
+- The push CI run for the PR head (`47259899244`) also passed all steps, including PostgreSQL migrations and tests.
+- CodeQL passed for both `actions` and `javascript-typescript` (`47259904370`); Dependency Review passed (`47259904439`).
+- These results close the CI-pending status for SEC-001, SEC-003, SEC-004, SEC-005, and SEC-011 on the tested PR #52 merge ref. They are CI evidence, not a penetration test or runtime-production validation.
+
+### Workflow failures that must not be hidden
+
+The same PR #52 checks included failures outside the core IRIFE CI:
+- ESLint could not load the configured `.eslintrc.js`; no SARIF file was produced, so this is not a successful lint scan.
+- The Docker workflow attempted to validate a root `Dockerfile`, which is absent from the repository.
+- Datadog Synthetics failed because API and APP keys were not configured.
+- Checkmarx failed authentication because its access key was not supplied.
+- Microsoft Defender's Windows checkout failed on the malformed tracked path `github/workflows/opencode.yml:`.
+- Deno lint ran despite the absence of a root Deno project and reported 75 findings; the Deno tests were skipped.
+- The separate Conda starter workflow also failed; it is not the IRIFE workspace CI.
+
+A separate draft PR #48 contains workflow corrections for several of these conditions. Its branch has a successful IRIFE CI run, and its Docker CI and Deno checks passed, but PR #48 remains unmerged. Therefore those corrections are **not yet part of main** and must not be represented as current-main fixes.
+
+### Current authorization and network boundary
+
+- The API module currently registers Health, Destinations, Experiences, Identity, Enquiries, and Saved Experiences only. No provider/admin API module or controller is registered. SEC-008 therefore remains a **High release blocker for any provider/admin feature**, not a demonstrated cross-tenant exploit in an exposed provider API.
+- Traveler enquiry endpoints derive the traveler ID from the authenticated session; list and cancel operations are scoped to that user. This does not prove provider tenant isolation.
+- The API binds to `0.0.0.0:3000`; PostgreSQL is published only on `127.0.0.1:5432` in the supplied Compose configuration. The API's external reachability cannot be inferred from its bind address alone.
+- CORS is restricted to configured `CORS_ORIGINS`, with credentials disabled. `trust proxy` remains unset. Do not enable it until the real reverse-proxy chain is known; do not expose PostgreSQL publicly.
+- Production TLS, secret custody, database least-privilege, backup/restore, proxy topology, and incident response remain unverified. SEC-006, SEC-007, SEC-009, and SEC-010 remain open.
+
+### Updated release decision
+
+Keep PR #52 and PR #48 as Draft until their own current checks and review findings are resolved. Do not merge either PR or deploy publicly without explicit approval and the required production evidence. Provider/admin workflows remain blocked until server-side membership/role/resource authorization and negative cross-tenant tests exist.
