@@ -11,40 +11,52 @@ permissions:
 
 jobs:
   build:
-    # Expo prebuild output is not committed. Run this starter only when a native Xcode project exists.
+    # This repository uses Expo prebuild; no Xcode project is committed until native generation is required.
     if: ${{ hashFiles('**/*.xcodeproj/project.pbxproj', '**/*.xcworkspace/contents.xcworkspacedata') != '' }}
     name: Build and test an existing iOS native project
     runs-on: macos-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Locate Xcode project
-        id: xcode
-        shell: bash
+      - name: Set Default Scheme
         run: |
-          project=$(find . -path './node_modules' -prune -o \( -name '*.xcworkspace' -o -name '*.xcodeproj' \) -print -quit)
-          if [ -z "$project" ]; then
-            echo "::error::The job ran without an Xcode project despite the job-level guard."
-            exit 1
-          fi
-          echo "project=$project" >> "$GITHUB_OUTPUT"
-          if [[ "$project" == *.xcworkspace ]]; then
-            echo "container=workspace" >> "$GITHUB_OUTPUT"
-          else
-            echo "container=project" >> "$GITHUB_OUTPUT"
-          fi
+          scheme_list=$(xcodebuild -list -json | tr -d "\\n")
+          default=$(echo "$scheme_list" | ruby -e "require 'json'; puts JSON.parse(STDIN.gets)['project']['targets'][0]")
+          echo "$default" > default
+          echo "Using default scheme: $default"
 
-      - name: Build for iOS Simulator
-        shell: bash
+      - name: Build
+        env:
+          scheme: default
+          platform: iOS Simulator
         run: |
-          destination=$(xcrun simctl list devices available | sed -n 's/.*(//p' | head -1)
-          if [ -z "$destination" ]; then
-            echo "::error::No available iOS simulator was found."
-            exit 1
-          fi
-          if [ "${{ steps.xcode.outputs.container }}" = "workspace" ]; then
-            xcodebuild build -workspace "${{ steps.xcode.outputs.project }}" -destination "platform=iOS Simulator,id=$destination"
+          device=$(xcrun xctrace list devices 2>&1 | grep -oE 'iPhone.*?[^\\(]+' | head -1 | awk '{$1=$1;print}' | sed -e "s/ Simulator$//")
+          if [ "$scheme" = default ]; then scheme=$(cat default); fi
+          if [ "$(ls -A | grep -i \\.xcworkspace\\$)" ]; then
+            filetype_parameter="workspace"
+            file_to_build="$(ls -A | grep -i \\.xcworkspace\\$)"
           else
-            xcodebuild build -project "${{ steps.xcode.outputs.project }}" -destination "platform=iOS Simulator,id=$destination"
+            filetype_parameter="project"
+            file_to_build="$(ls -A | grep -i \\.xcodeproj\\$)"
           fi
+          file_to_build=$(echo "$file_to_build" | awk '{$1=$1;print}')
+          xcodebuild build-for-testing -scheme "$scheme" -"$filetype_parameter" "$file_to_build" -destination "platform=$platform,name=$device"
+
+      - name: Test
+        env:
+          scheme: default
+          platform: iOS Simulator
+        run: |
+          device=$(xcrun xctrace list devices 2>&1 | grep -oE 'iPhone.*?[^\\(]+' | head -1 | awk '{$1=$1;print}' | sed -e "s/ Simulator$//")
+          if [ "$scheme" = default ]; then scheme=$(cat default); fi
+          if [ "$(ls -A | grep -i \\.xcworkspace\\$)" ]; then
+            filetype_parameter="workspace"
+            file_to_build="$(ls -A | grep -i \\.xcworkspace\\$)"
+          else
+            filetype_parameter="project"
+            file_to_build="$(ls -A | grep -i \\.xcodeproj\\$)"
+          fi
+          file_to_build=$(echo "$file_to_build" | awk '{$1=$1;print}')
+          xcodebuild test-without-building -scheme "$scheme" -"$filetype_parameter" "$file_to_build" -destination "platform=$platform"
