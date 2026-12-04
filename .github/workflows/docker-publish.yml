@@ -14,15 +14,35 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
+  detect:
+    if: ${{ inputs.publish == true }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      available: ${{ steps.dockerfile.outputs.available }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Detect Dockerfile
+        id: dockerfile
+        shell: bash
+        run: |
+          if [ -f Dockerfile ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Publishing skipped: no root Dockerfile exists."
+          fi
+
   build:
-    # Publishing is manual-only and requires an explicit opt-in plus a real Dockerfile.
-    if: ${{ inputs.publish == true && hashFiles('Dockerfile') != '' }}
+    needs: detect
+    if: ${{ inputs.publish == true && needs.detect.outputs.available == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
       id-token: write
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
