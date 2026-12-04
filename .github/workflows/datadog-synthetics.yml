@@ -21,8 +21,16 @@ jobs:
 
       - name: Check Datadog credentials
         id: datadog_credentials
-        if: secrets.DD_API_KEY != '' && secrets.DD_APP_KEY != ''
-        run: echo "configured=true" >> "$GITHUB_OUTPUT"
+        env:
+          DD_API_KEY: ${{ secrets.DD_API_KEY }}
+          DD_APP_KEY: ${{ secrets.DD_APP_KEY }}
+        shell: bash
+        run: |
+          if [ -n "$DD_API_KEY" ] && [ -n "$DD_APP_KEY" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Run Datadog Synthetic tests
         if: steps.datadog_credentials.outputs.configured == 'true'
