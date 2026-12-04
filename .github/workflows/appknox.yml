@@ -1,5 +1,4 @@
-# Appknox mobile security scanning is enabled only when the Android Gradle wrapper
-# and APPKNOX_ACCESS_TOKEN are configured in this repository.
+# Appknox mobile security scanning runs only when the Android Gradle wrapper and token are configured.
 name: Appknox
 
 on:
@@ -19,6 +18,18 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      - name: Check Appknox token configuration
+        id: appknox_token
+        env:
+          APPKNOX_ACCESS_TOKEN: ${{ secrets.APPKNOX_ACCESS_TOKEN }}
+        shell: bash
+        run: |
+          if [ -n "$APPKNOX_ACCESS_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Detect Android Gradle wrapper
         id: android
         shell: bash
@@ -27,21 +38,15 @@ jobs:
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Appknox scan skipped: no root gradlew wrapper is present."
           fi
 
       - name: Grant execute permission for gradlew
-        if: steps.android.outputs.available == 'true'
+        if: steps.android.outputs.available == 'true' && steps.appknox_token.outputs.configured == 'true'
         run: chmod +x gradlew
 
       - name: Build the Android app
-        if: steps.android.outputs.available == 'true'
+        if: steps.android.outputs.available == 'true' && steps.appknox_token.outputs.configured == 'true'
         run: ./gradlew build
-
-      - name: Check Appknox token configuration
-        id: appknox_token
-        if: secrets.APPKNOX_ACCESS_TOKEN != ''
-        run: echo "configured=true" >> "$GITHUB_OUTPUT"
 
       - name: Appknox GitHub action
         id: appknox
