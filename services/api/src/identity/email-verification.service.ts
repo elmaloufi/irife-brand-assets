@@ -37,8 +37,9 @@ export class EmailVerificationService {
       });
       if (!user || user.status !== 'ACTIVE' || user.emailVerifiedAt) return null;
 
+      const now = new Date();
       const hourlyRequests = await tx.identityActionToken.count({
-        where: { userId, type: 'EMAIL_VERIFICATION', createdAt: { gte: new Date(nowForCooldown() - 60 * 60 * 1000) } },
+        where: { userId, type: 'EMAIL_VERIFICATION', createdAt: { gte: new Date(now.getTime() - 60 * 60 * 1000) } },
       });
       if (hourlyRequests >= 3) return null;
 
@@ -47,7 +48,6 @@ export class EmailVerificationService {
         orderBy: { createdAt: 'desc' },
         select: { createdAt: true },
       });
-      const now = new Date();
       if (previous && now.getTime() - previous.createdAt.getTime() < RESEND_COOLDOWN_MS) {
         return null;
       }
