@@ -1,0 +1,4 @@
+ALTER TYPE "IdentityActionType" ADD VALUE 'EMAIL_VERIFICATION';
+
+ALTER TABLE "User"
+  ADD COLUMN "emailVerifiedAt" TIMESTAMPTZ(3);
