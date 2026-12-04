@@ -42,6 +42,7 @@ enum CredentialType {
 
 enum IdentityActionType {
   PASSWORD_RESET
+  EMAIL_VERIFICATION
 }
 
 enum ExperienceStatus {
