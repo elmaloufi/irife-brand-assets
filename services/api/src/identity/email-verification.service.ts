@@ -37,6 +37,11 @@ export class EmailVerificationService {
       });
       if (!user || user.status !== 'ACTIVE' || user.emailVerifiedAt) return null;
 
+      const hourlyRequests = await tx.identityActionToken.count({
+        where: { userId, type: 'EMAIL_VERIFICATION', createdAt: { gte: new Date(nowForCooldown() - 60 * 60 * 1000) } },
+      });
+      if (hourlyRequests >= 3) return null;
+
       const previous = await tx.identityActionToken.findFirst({
         where: { userId, type: 'EMAIL_VERIFICATION' },
         orderBy: { createdAt: 'desc' },
