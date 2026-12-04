@@ -59,6 +59,22 @@ describe('IdentityRateLimitGuard', () => {
     expect(response.setHeader).toHaveBeenCalledWith('Retry-After', expect.any(String));
   });
 
+  it('applies bounded rate limits to verification request and confirmation routes', async () => {
+    for (const [path, count] of [
+      ['/api/v1/identity/email/verification/request', 4],
+      ['/api/v1/identity/email/verification/confirm', 6],
+    ]) {
+      const prisma = {
+        $queryRaw: jest.fn().mockResolvedValue([{ requestCount: count, windowStartedAt: new Date() }]),
+        authRateLimitBucket: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+      };
+      const guard = new IdentityRateLimitGuard(prisma as never);
+      const { context, response } = createContext(path);
+      await expect(guard.canActivate(context)).rejects.toBeInstanceOf(HttpException);
+      expect(response.setHeader).toHaveBeenCalledWith('Retry-After', expect.any(String));
+    }
+  });
+
   it('does not rate-limit routes outside the authentication policy', async () => {
     const prisma = { $queryRaw: jest.fn() };
     const guard = new IdentityRateLimitGuard(prisma as never);
