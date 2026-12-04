@@ -10,6 +10,7 @@ describe('EmailVerificationService', () => {
       $queryRaw: jest.fn().mockResolvedValue([]),
       user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-1', email: 'traveler@example.com', status: 'ACTIVE', emailVerifiedAt: null }) },
       identityActionToken: {
+        count: jest.fn().mockResolvedValue(0),
         findFirst: jest.fn().mockResolvedValue(null),
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         create,
@@ -37,6 +38,7 @@ describe('EmailVerificationService', () => {
       $queryRaw: jest.fn().mockResolvedValue([]),
       user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-1', email: 'traveler@example.com', status: 'ACTIVE', emailVerifiedAt: null }) },
       identityActionToken: {
+        count: jest.fn().mockResolvedValue(1),
         findFirst: jest.fn().mockResolvedValue({ createdAt: new Date() }),
         updateMany: jest.fn(),
         create,
