@@ -14,6 +14,10 @@ jobs:
     name: Build workspace on Node.js 24
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # Prisma Client generation validates the URL but does not connect to a database.
+      # Never use production credentials in CI build-only jobs.
+      DATABASE_URL: postgresql://irife:ci-only@127.0.0.1:5432/irife?schema=public
 
     steps:
       - name: Checkout repository
