@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { HealthResponse } from '@irife/contracts';
-import { HEALTH_SERVICE } from '@irife/contracts';
+import { HEALTH_SERVICE, type HealthResponse } from '@irife/contracts';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 @Injectable()
