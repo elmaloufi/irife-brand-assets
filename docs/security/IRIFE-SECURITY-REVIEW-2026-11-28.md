@@ -212,3 +212,10 @@ Green core CI is evidence for the tested commit only. Optional scanner workflows
 A Defender/Checkov run against PR #48's earlier revision reported four workflow policy findings: a non-empty container-publish dispatch input and missing explicit top-level permissions in the Defender, Docker-publish, and Fortify workflows. The PR #48 branch now removes the dispatch input, restricts container publishing to manual dispatches from `main`, and adds explicit top-level permissions. These changes are awaiting a new Checkov/Defender run.
 
 The OpenCode workflow was previously stored outside GitHub's recognized workflow directory. Moving it into `.github/workflows/` would activate a comment-triggered agent with access to `OPENCODE_API_KEY`. Before activation, the PR #48 branch was hardened to require both the comment author and PR author to be OWNER, MEMBER, or COLLABORATOR, remove the unused `id-token: write` permission, preserve pinned action SHAs, and disable persisted checkout credentials. This is a fail-closed policy change; runtime trigger behavior still requires validation after the workflow is enabled.
+
+
+### Completed workflow policy scan — 2026-12-06
+
+The latest hardened PR #48 head (`4ecb47342029f6fcfa2577311f0be35489a1a7a4`) completed Microsoft Security DevOps and SARIF upload successfully (run `47587051934`). Checkov reported **500 passed, 0 failed, 0 skipped** for GitHub Actions policy checks. The earlier four findings (manual-dispatch input and missing top-level permissions) are resolved in this branch. The dedicated ESLint workflow also passed (run `47587051968`), and the Node.js 24 workspace build passed (run `47587051874`).
+
+The remaining core CI failure is the known refresh-token assertion on the PR #48 merge ref. PR #51 and PR #52 independently pass core CI with the corrected assertion; no merge has been performed to combine the branches.
