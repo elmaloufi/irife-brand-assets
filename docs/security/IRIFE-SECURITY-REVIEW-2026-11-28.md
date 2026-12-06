@@ -160,7 +160,7 @@ The same PR #52 checks included failures outside the core IRIFE CI:
 - Deno lint ran despite the absence of a root Deno project and reported 75 findings; the Deno tests were skipped.
 - The separate Conda starter workflow also failed; it is not the IRIFE workspace CI.
 
-A separate draft PR #48 contains workflow corrections for several of these conditions. Its branch has a successful IRIFE CI run, and its Docker CI and Deno checks passed, but PR #48 remains unmerged. Therefore those corrections are **not yet part of main** and must not be represented as current-main fixes.
+A separate draft PR #48 contains workflow corrections for several of these conditions. An earlier head had a successful IRIFE CI run, but that result does not validate the latest revision. On the latest head checked 2026-12-06, the Node.js 24 workspace build passed (run `47586186162`), and both human-readable ESLint and SARIF generation passed (run `47586185865`; SARIF upload was still processing). Docker CI and Deno completed successfully with conditional skips where their required project files were absent. The latest core IRIFE CI run (`47586186156`) failed at the PostgreSQL refresh-rotation assertion because it counted the consumed predecessor alongside the new live refresh credential (expected 1, received 2). The isolated assertion correction is present in PR #51 and also in PR #52; PR #48 intentionally does not duplicate a test file introduced on `main` after its branch base. PR #48 also corrects the OpenCode workflow location to `.github/workflows/opencode.yml`; this change remains unmerged. Therefore none of these corrections is part of `main` yet.
 
 ### Current authorization and network boundary
 
@@ -173,3 +173,20 @@ A separate draft PR #48 contains workflow corrections for several of these condi
 ### Updated release decision
 
 Keep PR #52 and PR #48 as Draft until their own current checks and review findings are resolved. Do not merge either PR or deploy publicly without explicit approval and the required production evidence. Provider/admin workflows remain blocked until server-side membership/role/resource authorization and negative cross-tenant tests exist.
+
+
+---
+
+## Evidence update — 2026-12-06
+
+### Independent PR validation
+
+- PR #51's core IRIFE CI passed on its head (run `46147915000`), including PostgreSQL migrations, unit tests, refresh-token E2E tests, build, and type-check. CodeQL and Dependency Review also passed. PR #51 remains Draft and unmerged.
+- PR #52's core IRIFE CI passed on its tested merge ref (run `47259904337`) and its push head (run `47259899244`). This PR includes the same refresh-rotation assertion correction as PR #51, plus the email-verification feature. PR #52 remains Draft and unmerged.
+- PR #48's latest revision is not fully green: Node.js 24 build passed; ESLint readable output and SARIF generation passed; core IRIFE CI failed only at the known refresh assertion described above. SARIF upload and some optional scanner jobs were still running when this addendum was prepared.
+- PR #50's core IRIFE CI passed (run `46147628162`). The updated README, mobile setup guide, ADR, and mobile foundation plan were checked on its branch and contain no `Expo Go` references. Its mobile scripts target a native development client and native Android/iOS builds. Expo SDK modules remain in use; Expo Go itself is not the runtime target.
+- All referenced PRs remain Draft and unmerged. No merge, deployment, or write to `main` was performed.
+
+### Current release interpretation
+
+Green core CI is evidence for the tested commit only. Optional scanner workflows that skip because credentials or project files are absent are not completed security scans. Provider/admin authorization, production secrets and network controls, database least privilege, backup/restore, and adversarial authorization testing remain open release blockers as previously recorded.
