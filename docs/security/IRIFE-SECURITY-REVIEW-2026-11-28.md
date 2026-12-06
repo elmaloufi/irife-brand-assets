@@ -204,3 +204,10 @@ Green core CI is evidence for the tested commit only. Optional scanner workflows
 - PR #53 is documentation-only. Its core CI run `47586666741` failed at the same refresh-token active-credential assertion (expected 1, received 2); its branch does not include the correction on PR #51/#52. The rest of the API unit suites passed.
 - PR #53's old ESLint workflow attempted to upload a SARIF file that was not generated because it used the absent `.eslintrc.js` config path. PR #48 contains the corrected `.eslintrc.cjs` workflow and the configuration file; PR #51 and #52 now carry those changes and have passing ESLint runs.
 - These branch-specific CI failures are dependencies on unmerged fixes, not evidence that the documentation edit changed application code. Do not merge until the intended dependency order is approved.
+
+
+### GitHub Actions policy and agent-trigger hardening — 2026-12-06
+
+A Defender/Checkov run against PR #48's earlier revision reported four workflow policy findings: a non-empty container-publish dispatch input and missing explicit top-level permissions in the Defender, Docker-publish, and Fortify workflows. The PR #48 branch now removes the dispatch input, restricts container publishing to manual dispatches from `main`, and adds explicit top-level permissions. These changes are awaiting a new Checkov/Defender run.
+
+The OpenCode workflow was previously stored outside GitHub's recognized workflow directory. Moving it into `.github/workflows/` would activate a comment-triggered agent with access to `OPENCODE_API_KEY`. Before activation, the PR #48 branch was hardened to require both the comment author and PR author to be OWNER, MEMBER, or COLLABORATOR, remove the unused `id-token: write` permission, preserve pinned action SHAs, and disable persisted checkout credentials. This is a fail-closed policy change; runtime trigger behavior still requires validation after the workflow is enabled.
