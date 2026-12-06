@@ -1,6 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { HttpException } from '@nestjs/common';
-import type { ExecutionContext } from '@nestjs/common';
+import { HttpException, type ExecutionContext } from '@nestjs/common';
 import { IdentityRateLimitGuard } from './identity-rate-limit.guard.js';
 
 function createContext(path: string) {
