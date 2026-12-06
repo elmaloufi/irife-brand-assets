@@ -194,10 +194,11 @@ Green core CI is evidence for the tested commit only. Optional scanner workflows
 
 ### Additional verification — 2026-12-06, later run
 
-- PR #48 head `d19adfe91c7ca7204f90a174b44832dff883182c` now has a passing ESLint workflow, including SARIF upload, and a passing Node.js 24 workspace build. CodeQL and Dependency Review also passed.
-- Its core IRIFE CI still fails only at the known refresh-token active-credential assertion. PR #51's updated head (`8e4809fabbeb992c62b9acf7864679cb625f04ca`) passed core IRIFE CI (run `47586743579`), ESLint including SARIF upload (run `47586743735`), CodeQL (run `47586743750`), and Dependency Review (run `47586743573`). PR #52's updated head (`61ea4b47973be21ed48342420441f19417a4d47d`) passed core IRIFE CI (run `47586747189`), ESLint including SARIF upload (run `47586747082`), and Dependency Review (run `47586747126`); CodeQL was still processing at the time of this update. Both branches now carry the shared ESLint config, workflow, and two import-only cleanups.
-- No pull request was merged. `main` remains unchanged by this work.
-
+- PR #48's latest head is `4ecb47342029f6fcfa2577311f0be35489a1a7a4`. The previous head passed ESLint, Node.js 24 build, CodeQL, Dependency Review, and the applicable conditional Docker/Deno checks. The latest revision adds Checkov policy fixes and OpenCode trigger hardening; its fresh Defender, ESLint, CodeQL, and core CI runs are still processing. The core CI on the prior head failed only at the refresh-token active-credential assertion.
+- PR #51's updated head (`8e4809fabbeb992c62b9acf7864679cb625f04ca`) passed core IRIFE CI (run `47586743579`), ESLint including SARIF upload (run `47586743735`), CodeQL (run `47586743750`), and Dependency Review (run `47586743573`).
+- PR #52's updated head (`61ea4b47973be21ed48342420441f19417a4d47d`) passed core IRIFE CI (run `47586747189`), ESLint including SARIF upload (run `47586747082`), Dependency Review (run `47586747126`), and CodeQL (run `47586747220`).
+- PR #50's core CI passed (run `46147628162`). Its checked README, mobile setup guide, ADR, and mobile foundation plan contain no `Expo Go` references; its scripts target a native development client and native Android/iOS builds. Expo SDK modules remain in use.
+- All referenced PRs remain Draft and unmerged. No merge, deployment, or write to `main` was performed.
 
 ### Documentation PR's own baseline checks — 2026-12-06
 
