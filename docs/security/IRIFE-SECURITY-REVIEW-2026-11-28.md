@@ -219,3 +219,24 @@ The OpenCode workflow was previously stored outside GitHub's recognized workflow
 The latest hardened PR #48 head (`4ecb47342029f6fcfa2577311f0be35489a1a7a4`) completed Microsoft Security DevOps and SARIF upload successfully (run `47587051934`). Checkov reported **500 passed, 0 failed, 0 skipped** for GitHub Actions policy checks. The earlier four findings (manual-dispatch input and missing top-level permissions) are resolved in this branch. The dedicated ESLint workflow also passed (run `47587051968`), and the Node.js 24 workspace build passed (run `47587051874`).
 
 The remaining core CI failure is the known refresh-token assertion on the PR #48 merge ref. PR #51 and PR #52 independently pass core CI with the corrected assertion; no merge has been performed to combine the branches.
+
+
+### Scanner coverage classification — PR #48 head `4ecb47342029f6fcfa2577311f0be35489a1a7a4`
+
+Completed scans on this head:
+- Checkov GitHub Actions policy: 500 passed, 0 failed, 0 skipped.
+- Microsoft Security DevOps job and SARIF upload: success.
+- Dedicated ESLint and SARIF upload: success.
+- CodeQL Actions and JavaScript/TypeScript: success.
+- clj-holmes scan and SARIF upload: success.
+- Dependency Review: success.
+- Node.js 24 workspace build: success.
+
+Not executed (jobs completed with explicit skips; do not count these as security coverage):
+- Checkmarx, Fortify, Synopsys, and Datadog: required service credentials were not configured.
+- Appknox: no Android Gradle wrapper was detected.
+- iOS native build: no native Xcode project was detected.
+- Docker image build: no root Dockerfile was detected.
+- Deno lint/tests: no Deno project configuration was detected.
+
+The core IRIFE CI remains blocked by the known refresh-token assertion on PR #48's merge ref. PR #51 and #52 independently pass that core test after applying the assertion correction. These are separate findings from the successful security scans above.
