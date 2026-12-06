@@ -2,12 +2,9 @@ name: Docker
 
 on:
   workflow_dispatch:
-    inputs:
-      publish:
-        description: "Build and publish the container image to GHCR"
-        required: true
-        type: boolean
-        default: false
+
+permissions:
+  contents: read
 
 env:
   REGISTRY: ghcr.io
@@ -15,7 +12,7 @@ env:
 
 jobs:
   detect:
-    if: ${{ inputs.publish == true }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -37,7 +34,7 @@ jobs:
 
   build:
     needs: detect
-    if: ${{ inputs.publish == true && needs.detect.outputs.available == 'true' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.detect.outputs.available == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
