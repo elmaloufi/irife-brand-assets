@@ -195,5 +195,12 @@ Green core CI is evidence for the tested commit only. Optional scanner workflows
 ### Additional verification — 2026-12-06, later run
 
 - PR #48 head `d19adfe91c7ca7204f90a174b44832dff883182c` now has a passing ESLint workflow, including SARIF upload, and a passing Node.js 24 workspace build. CodeQL and Dependency Review also passed.
-- Its core IRIFE CI still fails only at the known refresh-token active-credential assertion. PR #51 and PR #52 have now each received the same two import-only lint cleanups and are running fresh CI on their updated heads. Do not treat their previous green core runs as validation of these newer heads until the new runs finish.
+- Its core IRIFE CI still fails only at the known refresh-token active-credential assertion. PR #51's updated head (`8e4809fabbeb992c62b9acf7864679cb625f04ca`) passed core IRIFE CI (run `47586743579`), ESLint including SARIF upload (run `47586743735`), CodeQL (run `47586743750`), and Dependency Review (run `47586743573`). PR #52's updated head (`61ea4b47973be21ed48342420441f19417a4d47d`) passed core IRIFE CI (run `47586747189`), ESLint including SARIF upload (run `47586747082`), and Dependency Review (run `47586747126`); CodeQL was still processing at the time of this update. Both branches now carry the shared ESLint config, workflow, and two import-only cleanups.
 - No pull request was merged. `main` remains unchanged by this work.
+
+
+### Documentation PR's own baseline checks — 2026-12-06
+
+- PR #53 is documentation-only. Its core CI run `47586666741` failed at the same refresh-token active-credential assertion (expected 1, received 2); its branch does not include the correction on PR #51/#52. The rest of the API unit suites passed.
+- PR #53's old ESLint workflow attempted to upload a SARIF file that was not generated because it used the absent `.eslintrc.js` config path. PR #48 contains the corrected `.eslintrc.cjs` workflow and the configuration file; PR #51 and #52 now carry those changes and have passing ESLint runs.
+- These branch-specific CI failures are dependencies on unmerged fixes, not evidence that the documentation edit changed application code. Do not merge until the intended dependency order is approved.
