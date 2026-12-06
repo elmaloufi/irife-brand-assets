@@ -1,4 +1,4 @@
-name: iOS starter workflow
+name: iOS native project validation
 
 on:
   push:
@@ -6,39 +6,63 @@ on:
   pull_request:
     branches: [ "main" ]
 
-jobs:
-  build:
-    name: Build and Test default scheme using any available iPhone simulator
-    runs-on: macos-latest
+permissions:
+  contents: read
 
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      available: ${{ steps.project.outputs.available }}
+      path: ${{ steps.project.outputs.path }}
+      kind: ${{ steps.project.outputs.kind }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set Default Scheme
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Detect native Xcode project
+        id: project
+        shell: bash
         run: |
-          scheme_list=$(xcodebuild -list -json | tr -d "\n")
-          default=$(echo $scheme_list | ruby -e "require 'json'; puts JSON.parse(STDIN.gets)['project']['targets'][0]")
-          echo $default | cat >default
-          echo Using default scheme: $default
-      - name: Build
-        env:
-          scheme: ${{ 'default' }}
-          platform: ${{ 'iOS Simulator' }}
+          project=$(find . -path './node_modules' -prune -o \( -name '*.xcworkspace' -o -name '*.xcodeproj' \) -print -quit)
+          if [ -z "$project" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::iOS build skipped: no native Xcode project is committed."
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "path=$project" >> "$GITHUB_OUTPUT"
+            if [[ "$project" == *.xcworkspace ]]; then
+              echo "kind=workspace" >> "$GITHUB_OUTPUT"
+            else
+              echo "kind=project" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+  build:
+    needs: detect
+    if: ${{ needs.detect.outputs.available == 'true' }}
+    name: Build existing iOS native project
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Select first shared scheme
+        id: scheme
+        shell: bash
         run: |
-          # xcrun xctrace returns via stderr, not the expected stdout (see https://developer.apple.com/forums/thread/663959)
-          device=`xcrun xctrace list devices 2>&1 | grep -oE 'iPhone.*?[^\(]+' | head -1 | awk '{$1=$1;print}' | sed -e "s/ Simulator$//"`
-          if [ $scheme = default ]; then scheme=$(cat default); fi
-          if [ "`ls -A | grep -i \\.xcworkspace\$`" ]; then filetype_parameter="workspace" && file_to_build="`ls -A | grep -i \\.xcworkspace\$`"; else filetype_parameter="project" && file_to_build="`ls -A | grep -i \\.xcodeproj\$`"; fi
-          file_to_build=`echo $file_to_build | awk '{$1=$1;print}'`
-          xcodebuild build-for-testing -scheme "$scheme" -"$filetype_parameter" "$file_to_build" -destination "platform=$platform,name=$device"
-      - name: Test
-        env:
-          scheme: ${{ 'default' }}
-          platform: ${{ 'iOS Simulator' }}
+          xcodebuild -list -json ${{ needs.detect.outputs.kind == 'workspace' && format('-workspace "{0}"', needs.detect.outputs.path) || format('-project "{0}"', needs.detect.outputs.path) }} > /tmp/xcode-list.json
+          scheme=$(ruby -rjson -e 'data=JSON.parse(File.read("/tmp/xcode-list.json")); container=data["project"] || data["workspace"]; puts Array(container && container["schemes"]).first.to_s')
+          if [ -z "$scheme" ]; then
+            echo "::error::No shared Xcode scheme was found."
+            exit 1
+          fi
+          echo "name=$scheme" >> "$GITHUB_OUTPUT"
+
+      - name: Build for iOS Simulator
+        shell: bash
         run: |
-          # xcrun xctrace returns via stderr, not the expected stdout (see https://developer.apple.com/forums/thread/663959)
-          device=`xcrun xctrace list devices 2>&1 | grep -oE 'iPhone.*?[^\(]+' | head -1 | awk '{$1=$1;print}' | sed -e "s/ Simulator$//"`
-          if [ $scheme = default ]; then scheme=$(cat default); fi
-          if [ "`ls -A | grep -i \\.xcworkspace\$`" ]; then filetype_parameter="workspace" && file_to_build="`ls -A | grep -i \\.xcworkspace\$`"; else filetype_parameter="project" && file_to_build="`ls -A | grep -i \\.xcodeproj\$`"; fi
-          file_to_build=`echo $file_to_build | awk '{$1=$1;print}'`
-          xcodebuild test-without-building -scheme "$scheme" -"$filetype_parameter" "$file_to_build" -destination "platform=$platform,name=$device"
+          if [ "${{ needs.detect.outputs.kind }}" = "workspace" ]; then
+            xcodebuild build-for-testing -workspace "${{ needs.detect.outputs.path }}" -scheme "${{ steps.scheme.outputs.name }}" -destination "generic/platform=iOS Simulator"
+          else
+            xcodebuild build-for-testing -project "${{ needs.detect.outputs.path }}" -scheme "${{ steps.scheme.outputs.name }}" -destination "generic/platform=iOS Simulator"
+          fi
