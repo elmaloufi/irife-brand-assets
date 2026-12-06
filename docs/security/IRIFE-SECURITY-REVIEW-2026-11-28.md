@@ -240,3 +240,21 @@ Not executed (jobs completed with explicit skips; do not count these as security
 - Deno lint/tests: no Deno project configuration was detected.
 
 The core IRIFE CI remains blocked by the known refresh-token assertion on PR #48's merge ref. PR #51 and #52 independently pass that core test after applying the assertion correction. These are separate findings from the successful security scans above.
+
+
+### Latest PR #53 validation snapshot — 2026-12-06
+
+This snapshot supersedes earlier statements that the PR #53 checks were still running. It records the completed workflow results for head `b015022065eda421a3fe9fd07000020db6cf38be`:
+
+- Core IRIFE CI (`47587372478`) failed in the combined mobile/contracts/workspace/API test step. PostgreSQL startup, Prisma validation, and clean-database migrations completed successfully; the build/type-check step was skipped after the test failure. The failing assertion is the known refresh-token active-credential count (expected 1, received 2), because this documentation branch does not contain the isolated correction carried by PR #51 and PR #52.
+- ESLint (`47587372479`): the ESLint step completed with a success conclusion, but SARIF upload failed. The workflow on this branch still points at `.eslintrc.js`, while the corrected configuration is `.eslintrc.cjs`; therefore this run is not counted as a completed lint/SARIF scan.
+- Microsoft Defender for DevOps (`47587372481`) failed at its checkout step; the analyzer did not run. The exact checkout failure cause is not inferred from the available job summary.
+- Docker validation (`47587372494`) failed at the Dockerfile validation step. No successful image build is claimed.
+- Dependency Review (`47587372493`), CodeQL (`47587372482`), and clj-holmes (`47587372505`) completed successfully.
+- Datadog, Synopsys, Deno, iOS, Node.js/Webpack, Appknox, Checkmarx, Fortify, and the separate Docker workflow also ended with failure conclusions in this run. Their detailed logs were not available in the inspected job summary; they are classified as failed/unverified, not successful scans. No credential- or project-file-specific cause is asserted for this run without log evidence.
+
+### Dependency decision
+
+PR #51's current head (`8e4809fabbeb992c62b9acf7864679cb625f04ca`) independently passes the core IRIFE CI, ESLint/SARIF, CodeQL, and Dependency Review. Its refresh-token test change is narrowly scoped: the active refresh credential count excludes consumed credentials. PR #48 is based on an older `main` snapshot (`6c4053f1e832c8b7be11e0f32812ae0e64ef00e4)), whereas PR #51, #52, and #53 target the newer `main` snapshot (`c7f1d17b3dda7aecfd53b0287c4c5ada9370c52e`). This branch divergence is the reason the known assertion remains a blocker on PR #48's merge ref.
+
+No branch was rebased, no PR was merged, and `main` was not modified during this validation. Resolving the dependency without merging requires an explicitly approved branch synchronization/rebase strategy; until then PR #48 must remain blocked on core CI, and PR #53's CI status must not be represented as green.
