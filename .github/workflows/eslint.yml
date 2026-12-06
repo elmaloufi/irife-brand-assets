@@ -30,8 +30,18 @@ jobs:
         run: |
           npm install --no-save --no-package-lock eslint@8.57.1 @typescript-eslint/parser@8.70.0 @microsoft/eslint-formatter-sarif@3.1.0
 
-      - name: Run ESLint
-        id: eslint
+      - name: Run ESLint (human-readable diagnostics)
+        id: eslint_text
+        continue-on-error: true
+        run: |
+          npx eslint . \
+            --config .eslintrc.cjs \
+            --ext .js,.jsx,.ts,.tsx \
+            --format stylish
+
+      - name: Run ESLint (SARIF)
+        id: eslint_sarif
+        if: always()
         continue-on-error: true
         env:
           SARIF_ESLINT_IGNORE_SUPPRESSED: "true"
@@ -54,8 +64,9 @@ jobs:
         shell: bash
         run: |
           echo "## ESLint" >> "$GITHUB_STEP_SUMMARY"
-          echo "- ESLint step result: ${{ steps.eslint.outcome }}" >> "$GITHUB_STEP_SUMMARY"
-          if [ "${{ steps.eslint.outcome }}" = "failure" ]; then
-            echo "::error::ESLint reported errors. See the uploaded SARIF report and job logs."
+          echo "- Human-readable lint step: ${{ steps.eslint_text.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- SARIF lint step: ${{ steps.eslint_sarif.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.eslint_text.outcome }}" = "failure" ] || [ "${{ steps.eslint_sarif.outcome }}" = "failure" ]; then
+            echo "::error::ESLint reported findings. Review the human-readable diagnostics and uploaded SARIF report."
             exit 1
           fi
