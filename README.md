@@ -36,6 +36,7 @@ Payments, payouts, guaranteed live availability, flight and hotel booking, and p
 
 ```text
 apps/mobile/       Expo mobile application
+apps/data-detective/ Internal analytics web client
 services/api/      NestJS API
 packages/contracts Shared API contracts
 database/prisma/   Prisma schema and migrations
@@ -94,6 +95,12 @@ For physical Android devices, configure `EXPO_PUBLIC_API_URL` to use the develop
 
 See [Mobile setup](apps/mobile/README.md) for device-specific instructions.
 
+## Data Detective
+
+The internal, administrator-only Data Detective workspace is served by the API at `/data-detective/`. It accepts CSV uploads, runs Python analysis in an OpenAI-hosted sandbox, streams agent progress, supports follow-up questions in the same session, and publishes PDF/JSON/chart artifacts.
+
+Configure `OPENAI_API_KEY`, `DATA_DETECTIVE_SESSION_SECRET`, and optionally `OPENAI_AGENTS_MODEL` on the API server. See [Data Detective setup and security](docs/product/DATA-DETECTIVE.md). Never put API credentials in browser code or commit real secrets.
+
 ## Engineering and security
 
 - Work on feature branches and submit pull requests; do not commit directly to `main`.
@@ -111,6 +118,7 @@ See [Mobile setup](apps/mobile/README.md) for device-specific instructions.
 - [Visual design direction](docs/design/IRIFE-VISUAL-DESIGN-DIRECTION.md)
 - [Threat model](docs/security/IRIFE-THREAT-MODEL.md)
 - [Engineering foundation](docs/engineering/FOUNDATION.md)
+- [Data Detective](docs/product/DATA-DETECTIVE.md)
 
 ## Brand and AI
 
