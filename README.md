@@ -111,6 +111,7 @@ See [Mobile setup](apps/mobile/README.md) for device-specific instructions.
 - [Visual design direction](docs/design/IRIFE-VISUAL-DESIGN-DIRECTION.md)
 - [Threat model](docs/security/IRIFE-THREAT-MODEL.md)
 - [Engineering foundation](docs/engineering/FOUNDATION.md)
+- [OpenCommit CLI setup](docs/engineering/OPENCOMMIT.md)
 
 ## Brand and AI
 

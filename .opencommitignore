@@ -1,0 +1,26 @@
+# OpenCommit: files excluded from AI commit-message context
+.env
+.env.*
+!.env.example
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*secret*
+**/*credential*
+**/*token*
+**/*.sql
+**/*.dump
+**/*.sqlite
+**/*.db
+**/node_modules/
+**/dist/
+**/build/
+**/coverage/
+**/.expo/
+*.zip
+*.7z
+*.mp4
+*.mov
+*.psd
+*.ai
