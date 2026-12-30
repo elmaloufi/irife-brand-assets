@@ -1,6 +1,6 @@
 import {
   CanActivate, Controller, ExecutionContext, ForbiddenException, HttpException,
-  HttpStatus, Post, Get, Query, Param, UploadedFile, UseGuards, UseInterceptors,
+  HttpStatus, Post, Get, Headers, Param, UploadedFile, UseGuards, UseInterceptors,
   Body, Res, ServiceUnavailableException, BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -55,6 +55,7 @@ export class DataDetectiveController {
     this.validateCsv(file);
     const prompt = this.validateQuestion(question);
     const apiKey = this.apiKey();
+    this.assertSessionSecret();
     const model = process.env.OPENAI_AGENTS_MODEL?.trim() || 'gpt-6.3-astra';
 
     const upstream = await fetch(`${OPENAI_BASE}/agents/sessions`, {
@@ -119,7 +120,7 @@ export class DataDetectiveController {
   @Get('sessions/artifacts/:artifactId')
   async downloadArtifact(
     @Param('artifactId') artifactId: string,
-    @Query('ticket') ticket: string,
+    @Headers('x-data-detective-ticket') ticket: string,
     @CurrentUser() user: AuthenticatedUser,
     @Res() response: Response,
   ): Promise<void> {
@@ -210,7 +211,7 @@ export class DataDetectiveController {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        pending += decoder.decode(value, { stream: true });
+        pending = (pending + decoder.decode(value, { stream: true })).replace(/\r\n/g, '\n');
         let boundary = pending.indexOf('\n\n');
         while (boundary >= 0) {
           const block = pending.slice(0, boundary).replace(/\r/g, '');
@@ -255,6 +256,11 @@ export class DataDetectiveController {
 
   private safeFilename(name: string): string {
     return name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100) || 'dataset.csv';
+  }
+
+  private assertSessionSecret(): void {
+    const secret = process.env.DATA_DETECTIVE_SESSION_SECRET;
+    if (!secret || secret.length < 32) throw new ServiceUnavailableException('DATA_DETECTIVE_SESSION_SECRET must be configured with at least 32 characters.');
   }
 
   private apiKey(): string {
