@@ -1,5 +1,7 @@
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
+import { resolve } from 'node:path';
+import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -12,6 +14,12 @@ async function bootstrap(): Promise<void> {
 
   app.setGlobalPrefix('api/v1');
   app.getHttpAdapter().getInstance().disable('x-powered-by');
+  app.use('/data-detective', express.static(resolve(process.cwd(), 'apps/data-detective'), {
+    index: 'index.html',
+    dotfiles: 'deny',
+    fallthrough: false,
+    maxAge: '5m',
+  }));
   app.use((request: Request, response: Response, next: NextFunction) => {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('X-Frame-Options', 'DENY');
@@ -22,7 +30,8 @@ async function bootstrap(): Promise<void> {
     if (
       request.path.startsWith('/api/v1/identity') ||
       request.path.startsWith('/api/v1/me/') ||
-      request.path.startsWith('/api/v1/enquiries')
+      request.path.startsWith('/api/v1/enquiries') ||
+      request.path.startsWith('/api/v1/data-detective')
     ) {
       response.setHeader('Cache-Control', 'no-store, private');
       response.setHeader('Pragma', 'no-cache');
